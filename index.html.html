@@ -1,0 +1,1596 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Hasibah — Smart Saudi Calculators</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg: #ffffff;
+    --ink: #000000;
+    --muted: #737373;
+    --hairline: #e5e5e5;
+    --surface: #f5f5f5;
+    --radius: 8px;
+    --maxw: 560px;
+    --pad-x: 24px;
+    --font-en: "Inter", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+    --font-ar: "IBM Plex Sans Arabic", "Inter", system-ui, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); }
+  body {
+    font-family: var(--font-en);
+    font-feature-settings: "tnum" 1, "ss01" 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    line-height: 1.45;
+    letter-spacing: -0.005em;
+    min-height: 100dvh;
+  }
+  html[dir="rtl"] body { font-family: var(--font-ar); letter-spacing: 0; }
+
+  /* ---------- Layout ---------- */
+  .page {
+    max-width: var(--maxw);
+    margin: 0 auto;
+    padding: 20px var(--pad-x) 56px;
+  }
+
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 0 28px;
+  }
+
+  .wordmark {
+    font-family: var(--font-en);
+    font-weight: 700;
+    font-size: 22px;
+    letter-spacing: -0.03em;
+    color: var(--ink);
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+  }
+  .wordmark .mark {
+    display: inline-block;
+    flex-shrink: 0;
+  }
+  .wordmark .name-ar {
+    font-family: var(--font-ar);
+    font-weight: 600;
+    font-size: 16px;
+    color: var(--muted);
+    letter-spacing: 0;
+  }
+  .wordmark .name-stack {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+
+  /* Language toggle: segmented, monochrome */
+  .lang {
+    display: inline-flex;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--bg);
+    height: 36px;
+  }
+  .lang button {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    font: inherit;
+    padding: 0 12px;
+    min-width: 44px;
+    height: 100%;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    transition: opacity .15s ease;
+  }
+  .lang button[aria-pressed="true"] {
+    background: var(--ink);
+    color: #fff;
+  }
+  .lang button:hover { opacity: .85; }
+  .lang .sep {
+    width: 1px;
+    background: var(--hairline);
+  }
+  .lang .ar-btn { font-family: var(--font-ar); font-size: 15px; }
+
+  /* ---------- Tabs ---------- */
+  .tabs {
+    display: flex;
+    width: 100%;
+    border-bottom: 1px solid var(--hairline);
+    margin: 0 0 28px;
+  }
+  .tab {
+    appearance: none;
+    flex: 1 1 50%;
+    background: transparent;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    padding: 14px 8px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    letter-spacing: -0.005em;
+    margin-bottom: -1px; /* overlap the container border so the active rule is flush */
+    transition: color .12s ease, border-color .12s ease, opacity .12s ease;
+    text-align: center;
+    line-height: 1.2;
+  }
+  html[dir="rtl"] .tab { font-family: var(--font-ar); font-size: 15px; letter-spacing: 0; }
+  .tab:hover { opacity: .8; }
+  .tab[aria-selected="true"] {
+    color: var(--ink);
+    border-bottom-color: var(--ink);
+    font-weight: 600;
+  }
+  .tab:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 4px;
+    border-radius: 4px;
+  }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* ---------- Segmented control (unit toggle, gender, etc.) ---------- */
+  .seg {
+    display: flex;
+    width: 100%;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--surface);
+  }
+  .seg button {
+    appearance: none;
+    flex: 1 1 0;
+    background: transparent;
+    border: 0;
+    padding: 0 12px;
+    height: 44px;
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--muted);
+    cursor: pointer;
+    transition: background .12s ease, color .12s ease;
+    border-inline-end: 1px solid var(--hairline);
+  }
+  .seg button:last-child { border-inline-end: 0; }
+  html[dir="rtl"] .seg button { font-family: var(--font-ar); font-size: 15px; }
+  .seg button[aria-pressed="true"] {
+    background: var(--ink);
+    color: #fff;
+  }
+  .seg button:hover:not([aria-pressed="true"]) { opacity: .85; }
+
+  /* Stacked radio cards (activity level) */
+  .stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .stack button {
+    appearance: none;
+    text-align: start;
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+    padding: 14px 16px;
+    font: inherit;
+    cursor: pointer;
+    color: var(--ink);
+    transition: border-color .12s, background .12s;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .stack button:hover { border-color: #c4c4c4; }
+  .stack button[aria-pressed="true"] {
+    background: var(--ink);
+    border-color: var(--ink);
+    color: #fff;
+  }
+  .stack-label {
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.2;
+  }
+  .stack-desc {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.3;
+  }
+  .stack button[aria-pressed="true"] .stack-desc { color: rgba(255,255,255,0.7); }
+  html[dir="rtl"] .stack-label { font-size: 15px; }
+  html[dir="rtl"] .stack-desc { font-size: 13px; }
+
+  /* Two-column row (feet + inches) */
+  .row-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  /* Subtle section labels inside results (Goal Calories) */
+  .section-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    margin: 24px 0 8px;
+    padding-top: 20px;
+    border-top: 1px solid var(--hairline);
+  }
+  html[dir="rtl"] .section-label { letter-spacing: 0; text-transform: none; font-size: 13px; }
+
+  /* Goal rows: stack title above warning when present */
+  .goal-title { display: block; }
+  .goal-warn {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 4px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted);
+    line-height: 1.3;
+  }
+  .goal-warn[hidden] { display: none !important; }
+  html[dir="rtl"] .goal-warn { font-size: 12px; }
+  .goal-warn .warn-ico { color: var(--muted); flex-shrink: 0; }
+
+  /* Disabled (unsafe) goal row state */
+  .stat.unsafe .stat-val > span:not(.goal-orig):not(.ccy) { color: var(--muted); }
+  .stat.unsafe .stat-val .ccy { color: var(--muted); }
+  .stat.unsafe .stat-label > .goal-title { color: var(--muted); }
+  .goal-orig {
+    display: inline-block;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 500;
+    margin-inline-end: 6px;
+  }
+  .goal-orig[hidden] { display: none !important; }
+  .goal-orig s { text-decoration: line-through; }
+
+  /* Baseline (Maintain) row — visually separated, smaller */
+  .baseline {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px dashed var(--hairline);
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+  }
+  .baseline-val {
+    font-size: 16px !important;
+    color: var(--muted) !important;
+  }
+  .baseline-val .ccy { color: var(--muted); }
+
+  /* ---------- Title ---------- */
+  .title-block { margin: 4px 0 28px; }
+  .eyebrow {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+  }
+  html[dir="rtl"] .eyebrow { letter-spacing: 0; text-transform: none; font-size: 13px; }
+  .title {
+    font-size: 32px;
+    line-height: 1.1;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+    margin: 0 0 8px;
+  }
+  html[dir="rtl"] .title { letter-spacing: 0; font-weight: 600; }
+  .subtitle {
+    color: var(--muted);
+    font-size: 14px;
+    margin: 0;
+  }
+
+  /* ---------- Card ---------- */
+  .card {
+    background: var(--bg);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+    padding: 24px;
+  }
+  .card + .card { margin-top: 16px; }
+
+  .field { margin-bottom: 20px; }
+  .field:last-child { margin-bottom: 0; }
+
+  .label-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 8px;
+    gap: 12px;
+  }
+  label {
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--ink);
+  }
+  .label-suffix {
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 400;
+  }
+
+  .input-wrap {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+  }
+  .input-wrap input {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 100%;
+    height: 52px;
+    padding: 0 16px;
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius);
+    background: var(--surface);
+    font: inherit;
+    font-size: 17px;
+    font-weight: 500;
+    color: var(--ink);
+    letter-spacing: -0.01em;
+    transition: border-color .12s ease, background .12s ease;
+    outline: none;
+  }
+  html[dir="rtl"] .input-wrap input { font-family: var(--font-ar); }
+  .input-wrap input::placeholder { color: var(--muted); font-weight: 400; }
+  .input-wrap input:hover { border-color: #c4c4c4; }
+  .input-wrap input:focus {
+    border-color: var(--ink);
+    background: var(--bg);
+  }
+  .input-wrap .unit {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    right: 16px;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 500;
+    pointer-events: none;
+    letter-spacing: 0.02em;
+  }
+  html[dir="rtl"] .input-wrap .unit { right: auto; left: 16px; font-family: var(--font-ar); font-size: 14px; }
+  .input-wrap input.has-unit { padding-right: 56px; }
+  html[dir="rtl"] .input-wrap input.has-unit { padding-right: 16px; padding-left: 56px; }
+
+  .helper {
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.4;
+  }
+  html[dir="rtl"] .helper { font-size: 13px; }
+
+  .error {
+    margin-top: 8px;
+    font-size: 12px;
+    color: var(--ink);
+    font-weight: 500;
+    display: none !important;
+  }
+  .field.invalid .error[data-en] { display: block !important; }
+  html[dir="rtl"] .field.invalid .error[data-ar] { display: block !important; }
+  html[dir="rtl"] .field.invalid .error[data-en] { display: none !important; }
+  html[dir="ltr"] .field.invalid .error[data-ar] { display: none !important; }
+  .field.invalid .input-wrap input { border-color: var(--ink); }
+
+  /* ---------- Calculate button ---------- */
+  .btn-calc {
+    appearance: none;
+    width: 100%;
+    height: 56px;
+    border: 0;
+    border-radius: var(--radius);
+    background: var(--ink);
+    color: #fff;
+    font: inherit;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    margin-top: 24px;
+    cursor: pointer;
+    transition: opacity .12s ease;
+  }
+  html[dir="rtl"] .btn-calc { font-family: var(--font-ar); font-size: 17px; letter-spacing: 0; }
+  .btn-calc:hover { opacity: 0.88; }
+  .btn-calc:active { opacity: 0.75; }
+  .btn-calc:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+  /* ---------- Results ---------- */
+  .results {
+    margin-top: 20px;
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 28px 24px 24px;
+    display: none;
+  }
+  .results.show { display: block; }
+
+  .results-eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    margin: 0 0 10px;
+  }
+  html[dir="rtl"] .results-eyebrow { letter-spacing: 0; text-transform: none; font-size: 13px; }
+
+  .headline {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    flex-wrap: wrap;
+    line-height: 1;
+    margin-bottom: 6px;
+  }
+  .headline .num {
+    font-family: var(--font-en);
+    font-size: 56px;
+    font-weight: 600;
+    letter-spacing: -0.04em;
+    color: var(--ink);
+    line-height: 1;
+  }
+  .headline .ccy {
+    font-size: 18px;
+    color: var(--muted);
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+  html[dir="rtl"] .headline .ccy { font-family: var(--font-ar); font-size: 20px; }
+
+  .headline-caption {
+    font-size: 13px;
+    color: var(--muted);
+    margin: 0 0 28px;
+  }
+
+  .divider {
+    height: 1px;
+    background: var(--hairline);
+    margin: 4px 0 20px;
+  }
+
+  .stat {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+    padding: 10px 0;
+  }
+  .stat + .stat { border-top: 1px solid var(--hairline); }
+  .stat-label {
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .stat-val {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    font-family: var(--font-en);
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+  .stat-val .ccy {
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 500;
+    letter-spacing: 0;
+  }
+  html[dir="rtl"] .stat-val .ccy { font-family: var(--font-ar); font-size: 14px; }
+
+  /* DBR block */
+  .dbr {
+    margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--hairline);
+  }
+  .dbr-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+  .dbr-label {
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .dbr-pct {
+    font-family: var(--font-en);
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--ink);
+  }
+
+  .bar {
+    position: relative;
+    height: 10px;
+    border: 1px solid var(--ink);
+    border-radius: 999px;
+    overflow: hidden;
+    background: var(--bg);
+  }
+  .bar-fill {
+    position: absolute;
+    top: 0; bottom: 0;
+    left: 0;
+    width: 0%;
+    background: var(--ink);
+    transition: width .35s cubic-bezier(.2,.7,.2,1);
+  }
+  html[dir="rtl"] .bar-fill { left: auto; right: 0; }
+  /* Hatched fill when over limit */
+  .bar.over .bar-fill {
+    background-image: repeating-linear-gradient(
+      45deg,
+      var(--ink) 0,
+      var(--ink) 2px,
+      transparent 2px,
+      transparent 6px
+    );
+    background-color: transparent;
+  }
+  /* Limit tick at 33.33% */
+  .bar-tick {
+    position: absolute;
+    top: -3px;
+    bottom: -3px;
+    width: 1px;
+    background: var(--ink);
+    left: 33.33%;
+    opacity: 0.6;
+  }
+  html[dir="rtl"] .bar-tick { left: auto; right: 33.33%; }
+
+  .dbr-helper {
+    font-size: 12px;
+    color: var(--muted);
+    margin: 10px 0 0;
+    line-height: 1.45;
+  }
+  html[dir="rtl"] .dbr-helper { font-size: 13px; }
+  .dbr-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 500;
+    margin-top: 2px;
+  }
+  .dbr-status::before {
+    content: "";
+    width: 6px; height: 6px;
+    background: var(--ink);
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  /* ---------- Disclaimer ---------- */
+  .disclaimer {
+    margin-top: 32px;
+    font-size: 11.5px;
+    line-height: 1.6;
+    color: var(--muted);
+    text-align: center;
+    padding: 0 8px;
+  }
+  html[dir="rtl"] .disclaimer { font-size: 13px; }
+
+  /* ---------- Footer mark ---------- */
+  .footer-mark {
+    margin-top: 18px;
+    text-align: center;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  html[dir="rtl"] .footer-mark { letter-spacing: 0; text-transform: none; font-size: 13px; }
+
+  /* RTL: hide EN-only / show AR-only */
+  [data-en] { display: inline; }
+  [data-ar] { display: none; }
+  html[dir="rtl"] [data-en] { display: none; }
+  html[dir="rtl"] [data-ar] { display: inline; }
+  .block[data-en], .block[data-ar] { display: block; }
+  html[dir="rtl"] .block[data-en] { display: none; }
+  html[dir="rtl"] .block[data-ar] { display: block; }
+
+  /* Number inputs: kill spinners for clean monochrome look */
+  input[type="number"]::-webkit-outer-spin-button,
+  input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none; margin: 0;
+  }
+  input[type="number"] { -moz-appearance: textfield; }
+
+  /* Desktop tweaks */
+  @media (min-width: 720px) {
+    .page { padding-top: 48px; padding-bottom: 80px; }
+    .title { font-size: 40px; }
+    .headline .num { font-size: 72px; }
+    .card { padding: 32px; }
+    .results { padding: 36px 32px 28px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .bar-fill { transition: none; }
+  }
+</style>
+</head>
+<body>
+  <main class="page">
+
+    <!-- Top bar -->
+    <header class="topbar">
+      <a class="wordmark" href="#" aria-label="Hasibah">
+        <svg class="mark" width="34" height="34" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+          <rect x="2" y="2" width="36" height="36" rx="4" fill="#fff" stroke="#000" stroke-width="1.6"/>
+          <text x="20" y="26" text-anchor="middle"
+                font-family="JetBrains Mono, ui-monospace, SFMono-Regular, Menlo, monospace"
+                font-weight="500" font-size="15" fill="#000">01</text>
+          <line x1="2" y1="32" x2="38" y2="32" stroke="#000" stroke-width="1" stroke-dasharray="1,2"/>
+        </svg>
+        <span class="name-stack">
+          <span data-en>Hasibah</span><span data-ar>حاسبة</span>
+          <span class="name-ar" aria-hidden="true" data-en>حاسبة</span>
+          <span class="name-ar" aria-hidden="true" data-ar style="font-family:var(--font-en)">Hasibah</span>
+        </span>
+      </a>
+      <div class="lang" role="group" aria-label="Language">
+        <button id="lang-en" type="button" aria-pressed="true">EN</button>
+        <span class="sep" aria-hidden="true"></span>
+        <button id="lang-ar" type="button" class="ar-btn" aria-pressed="false">ع</button>
+      </div>
+    </header>
+
+    <!-- Tabs -->
+    <nav class="tabs" role="tablist" aria-label="Calculators">
+      <button class="tab" id="tab-finance" role="tab" aria-controls="panel-finance" aria-selected="true" data-target="panel-finance">
+        <span data-en>Personal Finance</span>
+        <span data-ar>تمويل شخصي</span>
+      </button>
+      <button class="tab" id="tab-calorie" role="tab" aria-controls="panel-calorie" aria-selected="false" data-target="panel-calorie">
+        <span data-en>Calorie</span>
+        <span data-ar>سعرات حرارية</span>
+      </button>
+    </nav>
+
+    <!-- ============================================================
+         PANEL: Personal Finance
+         ============================================================ -->
+    <section class="panel active" id="panel-finance" role="tabpanel" aria-labelledby="tab-finance">
+
+    <!-- Title -->
+    <section class="title-block">
+      <p class="eyebrow">
+        <span data-en>Smart Saudi Calculators</span>
+        <span data-ar>حاسبات ذكية بالسعودية</span>
+      </p>
+      <h1 class="title">
+        <span data-en>Personal Finance Calculator</span>
+        <span data-ar>حاسبة التمويل الشخصي</span>
+      </h1>
+      <p class="subtitle">
+        <span data-en>Estimate your maximum eligible financing under SAMA rules.</span>
+        <span data-ar>احسب الحد الأقصى للتمويل المتاح لك وفق ضوابط ساما.</span>
+      </p>
+    </section>
+
+    <!-- Inputs card -->
+    <form class="card" id="calc-form" novalidate>
+      <div class="field" id="f-salary">
+        <div class="label-row">
+          <label for="salary">
+            <span data-en>Monthly Gross Salary</span>
+            <span data-ar>الراتب الشهري الإجمالي</span>
+          </label>
+          <span class="label-suffix" data-en>SAR</span>
+          <span class="label-suffix" data-ar>ر.س</span>
+        </div>
+        <div class="input-wrap">
+          <input id="salary" name="salary" type="number" inputmode="decimal" min="0" step="100" placeholder="10,000" class="has-unit" autocomplete="off" />
+          <span class="unit" data-en>SAR</span>
+          <span class="unit" data-ar>ر.س</span>
+        </div>
+        <p class="error" data-en>Please enter a valid salary.</p>
+        <p class="error" data-ar>يرجى إدخال راتب صحيح.</p>
+      </div>
+
+      <div class="field" id="f-rate">
+        <div class="label-row">
+          <label for="rate">
+            <span data-en>Annual Profit Rate</span>
+            <span data-ar>نسبة الربح السنوية</span>
+          </label>
+          <span class="label-suffix">%</span>
+        </div>
+        <div class="input-wrap">
+          <input id="rate" name="rate" type="number" inputmode="decimal" min="0" max="30" step="0.01" placeholder="6.5" class="has-unit" autocomplete="off" />
+          <span class="unit">%</span>
+        </div>
+        <p class="helper" data-en>Typical Saudi bank rates: 3%–8%.</p>
+        <p class="helper" data-ar>معدلات البنوك السعودية عادةً: 3٪–8٪.</p>
+        <p class="error" data-en>Please enter a valid rate.</p>
+        <p class="error" data-ar>يرجى إدخال نسبة صحيحة.</p>
+      </div>
+
+      <div class="field" id="f-term">
+        <div class="label-row">
+          <label for="term">
+            <span data-en>Loan Term</span>
+            <span data-ar>مدة التمويل</span>
+          </label>
+          <span class="label-suffix" data-en>months</span>
+          <span class="label-suffix" data-ar>شهر</span>
+        </div>
+        <div class="input-wrap">
+          <input id="term" name="term" type="number" inputmode="numeric" min="1" max="60" step="1" placeholder="48" class="has-unit" autocomplete="off" />
+          <span class="unit" data-en>mo</span>
+          <span class="unit" data-ar>شهر</span>
+        </div>
+        <p class="helper" data-en>Maximum 60 months per SAMA regulations.</p>
+        <p class="helper" data-ar>الحد الأقصى 60 شهراً وفق ضوابط ساما.</p>
+        <p class="error" data-en>Term must be between 1 and 60 months.</p>
+        <p class="error" data-ar>يجب أن تكون المدة بين 1 و60 شهراً.</p>
+      </div>
+
+      <button class="btn-calc" type="submit">
+        <span data-en>Calculate</span>
+        <span data-ar>احسب</span>
+      </button>
+    </form>
+
+    <!-- Results -->
+    <section class="results" id="results" aria-live="polite">
+      <p class="results-eyebrow">
+        <span data-en>Maximum Eligible Financing</span>
+        <span data-ar>الحد الأقصى للتمويل</span>
+      </p>
+      <div class="headline">
+        <span class="num" id="r-principal">0</span>
+        <span class="ccy" data-en>SAR</span>
+        <span class="ccy" data-ar>ر.س</span>
+      </div>
+      <p class="headline-caption">
+        <span data-en>Based on a 33.33% debt burden cap.</span>
+        <span data-ar>محسوب على أساس سقف 33.33٪ لنسبة الالتزام.</span>
+      </p>
+
+      <div class="divider" aria-hidden="true"></div>
+
+      <div class="stat">
+        <span class="stat-label">
+          <span data-en>Monthly Installment</span>
+          <span data-ar>القسط الشهري</span>
+        </span>
+        <span class="stat-val">
+          <span id="r-monthly">0</span>
+          <span class="ccy" data-en>SAR</span>
+          <span class="ccy" data-ar>ر.س</span>
+        </span>
+      </div>
+
+      <div class="stat">
+        <span class="stat-label">
+          <span data-en>Total Profit</span>
+          <span data-ar>إجمالي الربح</span>
+          <span class="label-suffix" style="margin-inline-start:6px">
+            <span data-en>(cost of financing)</span>
+            <span data-ar>(تكلفة التمويل)</span>
+          </span>
+        </span>
+        <span class="stat-val">
+          <span id="r-profit">0</span>
+          <span class="ccy" data-en>SAR</span>
+          <span class="ccy" data-ar>ر.س</span>
+        </span>
+      </div>
+
+      <div class="stat">
+        <span class="stat-label">
+          <span data-en>Total Amount Payable</span>
+          <span data-ar>إجمالي المبلغ المستحق</span>
+        </span>
+        <span class="stat-val">
+          <span id="r-total">0</span>
+          <span class="ccy" data-en>SAR</span>
+          <span class="ccy" data-ar>ر.س</span>
+        </span>
+      </div>
+
+      <!-- DBR -->
+      <div class="dbr">
+        <div class="dbr-head">
+          <span class="dbr-label">
+            <span data-en>Debt Burden Ratio (DBR)</span>
+            <span data-ar>نسبة الالتزام الشهري</span>
+          </span>
+          <span class="dbr-pct" id="r-dbr">0%</span>
+        </div>
+        <div class="bar" id="r-bar" aria-hidden="true">
+          <div class="bar-fill" id="r-bar-fill"></div>
+          <div class="bar-tick" title="33.33% SAMA limit"></div>
+        </div>
+        <p class="dbr-helper">
+          <span data-en>SAMA limits monthly installments to 33.33% of gross salary.</span>
+          <span data-ar>تحدد ساما القسط الشهري بحد أقصى 33.33٪ من الراتب الإجمالي.</span>
+        </p>
+      </div>
+    </section>
+
+    </section><!-- /panel-finance -->
+
+    <!-- ============================================================
+         PANEL: Calorie
+         ============================================================ -->
+    <section class="panel" id="panel-calorie" role="tabpanel" aria-labelledby="tab-calorie">
+
+      <section class="title-block">
+        <p class="eyebrow">
+          <span data-en>Smart Saudi Calculators</span>
+          <span data-ar>حاسبات ذكية بالسعودية</span>
+        </p>
+        <h1 class="title">
+          <span data-en>Daily Calorie Calculator</span>
+          <span data-ar>حاسبة السعرات الحرارية اليومية</span>
+        </h1>
+        <p class="subtitle">
+          <span data-en>Estimate your daily energy needs based on the Mifflin–St Jeor equation.</span>
+          <span data-ar>احسب احتياجك اليومي من السعرات وفق معادلة ميفلين–سانت جور.</span>
+        </p>
+      </section>
+
+      <form class="card" id="cal-form" novalidate>
+        <!-- Unit toggle -->
+        <div class="field">
+          <div class="label-row">
+            <label>
+              <span data-en>Units</span>
+              <span data-ar>الوحدات</span>
+            </label>
+          </div>
+          <div class="seg" id="unit-seg" role="group" aria-label="Units">
+            <button type="button" data-unit="metric" aria-pressed="true">
+              <span data-en>Metric (kg, cm)</span>
+              <span data-ar>متري (كغ، سم)</span>
+            </button>
+            <button type="button" data-unit="imperial" aria-pressed="false">
+              <span data-en>Imperial (lb, ft/in)</span>
+              <span data-ar>إمبراطوري (رطل، قدم/بوصة)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Age -->
+        <div class="field" id="f-age">
+          <div class="label-row">
+            <label for="age">
+              <span data-en>Age</span>
+              <span data-ar>العمر</span>
+            </label>
+            <span class="label-suffix" data-en>years</span>
+            <span class="label-suffix" data-ar>سنوات</span>
+          </div>
+          <div class="input-wrap">
+            <input id="age" type="number" inputmode="numeric" min="10" max="100" step="1" placeholder="30" class="has-unit" autocomplete="off"/>
+            <span class="unit" data-en>yrs</span>
+            <span class="unit" data-ar>سنة</span>
+          </div>
+          <p class="error" data-en>Enter an age between 10 and 100.</p>
+          <p class="error" data-ar>أدخل عمراً بين 10 و100.</p>
+        </div>
+
+        <!-- Gender -->
+        <div class="field" id="f-gender">
+          <div class="label-row">
+            <label>
+              <span data-en>Gender</span>
+              <span data-ar>الجنس</span>
+            </label>
+          </div>
+          <div class="seg" id="gender-seg" role="group" aria-label="Gender">
+            <button type="button" data-gender="male" aria-pressed="true">
+              <span data-en>Male</span>
+              <span data-ar>ذكر</span>
+            </button>
+            <button type="button" data-gender="female" aria-pressed="false">
+              <span data-en>Female</span>
+              <span data-ar>أنثى</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Height: metric -->
+        <div class="field" id="f-height-metric">
+          <div class="label-row">
+            <label for="height-cm">
+              <span data-en>Height</span>
+              <span data-ar>الطول</span>
+            </label>
+            <span class="label-suffix" data-en>cm</span>
+            <span class="label-suffix" data-ar>سم</span>
+          </div>
+          <div class="input-wrap">
+            <input id="height-cm" type="number" inputmode="decimal" min="80" max="250" step="0.5" placeholder="170" class="has-unit" autocomplete="off"/>
+            <span class="unit" data-en>cm</span>
+            <span class="unit" data-ar>سم</span>
+          </div>
+          <p class="error" data-en>Enter a height in cm.</p>
+          <p class="error" data-ar>أدخل الطول بالسنتيمتر.</p>
+        </div>
+
+        <!-- Height: imperial (hidden by default) -->
+        <div class="field" id="f-height-imperial" style="display:none;">
+          <div class="label-row">
+            <label>
+              <span data-en>Height</span>
+              <span data-ar>الطول</span>
+            </label>
+            <span class="label-suffix" data-en>ft / in</span>
+            <span class="label-suffix" data-ar>قدم / بوصة</span>
+          </div>
+          <div class="row-2">
+            <div class="input-wrap">
+              <input id="height-ft" type="number" inputmode="numeric" min="2" max="8" step="1" placeholder="5" class="has-unit" autocomplete="off"/>
+              <span class="unit" data-en>ft</span>
+              <span class="unit" data-ar>قدم</span>
+            </div>
+            <div class="input-wrap">
+              <input id="height-in" type="number" inputmode="numeric" min="0" max="11" step="1" placeholder="7" class="has-unit" autocomplete="off"/>
+              <span class="unit" data-en>in</span>
+              <span class="unit" data-ar>بوصة</span>
+            </div>
+          </div>
+          <p class="error" data-en>Enter a valid height.</p>
+          <p class="error" data-ar>أدخل طولاً صحيحاً.</p>
+        </div>
+
+        <!-- Weight: metric -->
+        <div class="field" id="f-weight-metric">
+          <div class="label-row">
+            <label for="weight-kg">
+              <span data-en>Weight</span>
+              <span data-ar>الوزن</span>
+            </label>
+            <span class="label-suffix" data-en>kg</span>
+            <span class="label-suffix" data-ar>كغ</span>
+          </div>
+          <div class="input-wrap">
+            <input id="weight-kg" type="number" inputmode="decimal" min="20" max="300" step="0.1" placeholder="70" class="has-unit" autocomplete="off"/>
+            <span class="unit" data-en>kg</span>
+            <span class="unit" data-ar>كغ</span>
+          </div>
+          <p class="error" data-en>Enter a weight in kg.</p>
+          <p class="error" data-ar>أدخل الوزن بالكيلوغرام.</p>
+        </div>
+
+        <!-- Weight: imperial (hidden by default) -->
+        <div class="field" id="f-weight-imperial" style="display:none;">
+          <div class="label-row">
+            <label for="weight-lb">
+              <span data-en>Weight</span>
+              <span data-ar>الوزن</span>
+            </label>
+            <span class="label-suffix" data-en>lb</span>
+            <span class="label-suffix" data-ar>رطل</span>
+          </div>
+          <div class="input-wrap">
+            <input id="weight-lb" type="number" inputmode="decimal" min="40" max="660" step="0.1" placeholder="154" class="has-unit" autocomplete="off"/>
+            <span class="unit" data-en>lb</span>
+            <span class="unit" data-ar>رطل</span>
+          </div>
+          <p class="error" data-en>Enter a weight in lb.</p>
+          <p class="error" data-ar>أدخل الوزن بالرطل.</p>
+        </div>
+
+        <!-- Activity -->
+        <div class="field" id="f-activity">
+          <div class="label-row">
+            <label>
+              <span data-en>Activity Level</span>
+              <span data-ar>مستوى النشاط</span>
+            </label>
+          </div>
+          <div class="stack" id="activity-stack" role="group" aria-label="Activity Level">
+            <button type="button" data-activity="1.2" aria-pressed="false">
+              <span class="stack-label"><span data-en>Sedentary</span><span data-ar>خامل</span></span>
+              <span class="stack-desc"><span data-en>No exercise / desk job</span><span data-ar>بدون رياضة / عمل مكتبي</span></span>
+            </button>
+            <button type="button" data-activity="1.375" aria-pressed="false">
+              <span class="stack-label"><span data-en>Light</span><span data-ar>خفيف</span></span>
+              <span class="stack-desc"><span data-en>1–3 days/week</span><span data-ar>1–3 أيام/أسبوع</span></span>
+            </button>
+            <button type="button" data-activity="1.55" aria-pressed="true">
+              <span class="stack-label"><span data-en>Moderate</span><span data-ar>متوسط</span></span>
+              <span class="stack-desc"><span data-en>3–5 days/week</span><span data-ar>3–5 أيام/أسبوع</span></span>
+            </button>
+            <button type="button" data-activity="1.725" aria-pressed="false">
+              <span class="stack-label"><span data-en>Active</span><span data-ar>نشط</span></span>
+              <span class="stack-desc"><span data-en>6–7 days/week</span><span data-ar>6–7 أيام/أسبوع</span></span>
+            </button>
+            <button type="button" data-activity="1.9" aria-pressed="false">
+              <span class="stack-label"><span data-en>Very Active</span><span data-ar>نشط جداً</span></span>
+              <span class="stack-desc"><span data-en>Athlete or physical job</span><span data-ar>رياضي أو عمل بدني</span></span>
+            </button>
+          </div>
+        </div>
+
+        <button class="btn-calc" type="submit">
+          <span data-en>Calculate</span>
+          <span data-ar>احسب</span>
+        </button>
+      </form>
+
+      <!-- Calorie results -->
+      <section class="results" id="cal-results" aria-live="polite">
+        <p class="results-eyebrow">
+          <span data-en>Daily Calorie Needs</span>
+          <span data-ar>احتياجك اليومي من السعرات</span>
+        </p>
+        <div class="headline">
+          <span class="num" id="cal-tdee">0</span>
+          <span class="ccy" data-en>calories/day</span>
+          <span class="ccy" data-ar>سعرة/يوم</span>
+        </div>
+        <p class="headline-caption">
+          <span data-en>To maintain your current weight.</span>
+          <span data-ar>للحفاظ على وزنك الحالي.</span>
+        </p>
+
+        <div class="divider" aria-hidden="true"></div>
+
+        <div class="stat">
+          <span class="stat-label">
+            <span data-en>BMR (Basal Metabolic Rate)</span>
+            <span data-ar>معدل الأيض الأساسي</span>
+            <span class="label-suffix" style="margin-inline-start:6px">
+              <span data-en>(at rest)</span>
+              <span data-ar>(أثناء الراحة)</span>
+            </span>
+          </span>
+          <span class="stat-val">
+            <span id="cal-bmr">0</span>
+            <span class="ccy" data-en>cal/day</span>
+            <span class="ccy" data-ar>سعرة/يوم</span>
+          </span>
+        </div>
+
+        <p class="section-label">
+          <span data-en>Weight Loss Goals</span>
+          <span data-ar>أهداف إنقاص الوزن</span>
+        </p>
+
+        <div class="stat" id="goal-025">
+          <span class="stat-label">
+            <span class="goal-title">
+              <span data-en>Lose 0.25 kg/week</span>
+              <span data-ar>إنقاص 0.25 كجم أسبوعياً</span>
+            </span>
+            <span class="goal-warn" hidden>
+              <svg class="warn-ico" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                <path d="M8 1.5 L15 14 H1 Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+                <rect x="7.4" y="6" width="1.2" height="4.2" fill="currentColor"/>
+                <rect x="7.4" y="11.2" width="1.2" height="1.2" fill="currentColor"/>
+              </svg>
+              <span data-en>Not recommended — below safe minimum</span>
+              <span data-ar>غير موصى به — أقل من الحد الآمن</span>
+            </span>
+          </span>
+          <span class="stat-val">
+            <span class="goal-orig" hidden><s id="cal-025-orig">0</s></span>
+            <span id="cal-025">0</span>
+            <span class="ccy" data-en>cal/day</span>
+            <span class="ccy" data-ar>سعرة/يوم</span>
+          </span>
+        </div>
+
+        <div class="stat" id="goal-05">
+          <span class="stat-label">
+            <span class="goal-title">
+              <span data-en>Lose 0.5 kg/week</span>
+              <span data-ar>إنقاص 0.5 كجم أسبوعياً</span>
+            </span>
+            <span class="goal-warn" hidden>
+              <svg class="warn-ico" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                <path d="M8 1.5 L15 14 H1 Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+                <rect x="7.4" y="6" width="1.2" height="4.2" fill="currentColor"/>
+                <rect x="7.4" y="11.2" width="1.2" height="1.2" fill="currentColor"/>
+              </svg>
+              <span data-en>Not recommended — below safe minimum</span>
+              <span data-ar>غير موصى به — أقل من الحد الآمن</span>
+            </span>
+          </span>
+          <span class="stat-val">
+            <span class="goal-orig" hidden><s id="cal-05-orig">0</s></span>
+            <span id="cal-05">0</span>
+            <span class="ccy" data-en>cal/day</span>
+            <span class="ccy" data-ar>سعرة/يوم</span>
+          </span>
+        </div>
+
+        <div class="stat" id="goal-1">
+          <span class="stat-label">
+            <span class="goal-title">
+              <span data-en>Lose 1 kg/week</span>
+              <span data-ar>إنقاص 1 كجم أسبوعياً</span>
+            </span>
+            <span class="goal-warn" hidden>
+              <svg class="warn-ico" viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+                <path d="M8 1.5 L15 14 H1 Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+                <rect x="7.4" y="6" width="1.2" height="4.2" fill="currentColor"/>
+                <rect x="7.4" y="11.2" width="1.2" height="1.2" fill="currentColor"/>
+              </svg>
+              <span data-en>Not recommended — below safe minimum</span>
+              <span data-ar>غير موصى به — أقل من الحد الآمن</span>
+            </span>
+          </span>
+          <span class="stat-val">
+            <span class="goal-orig" hidden><s id="cal-1-orig">0</s></span>
+            <span id="cal-1">0</span>
+            <span class="ccy" data-en>cal/day</span>
+            <span class="ccy" data-ar>سعرة/يوم</span>
+          </span>
+        </div>
+
+        <div class="baseline">
+          <span class="stat-label">
+            <span data-en>Maintain weight</span>
+            <span data-ar>المحافظة على الوزن</span>
+          </span>
+          <span class="stat-val baseline-val">
+            <span id="cal-maintain">0</span>
+            <span class="ccy" data-en>cal/day</span>
+            <span class="ccy" data-ar>سعرة/يوم</span>
+          </span>
+        </div>
+      </section>
+
+    </section><!-- /panel-calorie -->
+
+    <p class="disclaimer">
+      <span data-en>Hasibah provides estimates only. Not financial or medical advice. Personal-finance results are not a financing offer; actual terms are subject to bank approval and SAMA regulations.</span>
+      <span data-ar>تقدم حاسبة تقديرات فقط — وليست نصيحة مالية أو طبية. نتائج التمويل الشخصي ليست عرض تمويل؛ الشروط الفعلية تخضع لموافقة البنك وضوابط ساما.</span>
+    </p>
+
+    <p class="footer-mark">
+      <span data-en>v1 — Personal Finance · Calorie</span>
+      <span data-ar>الإصدار الأول — تمويل شخصي · سعرات حرارية</span>
+    </p>
+  </main>
+
+<!-- ============================================================
+     Hasibah — math + UI logic
+     All math is client-side. No backend, no API.
+     ============================================================ -->
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- Language ---------- */
+  const html = document.documentElement;
+  const btnEn = document.getElementById('lang-en');
+  const btnAr = document.getElementById('lang-ar');
+
+  function setLang(lang) {
+    const isAr = lang === 'ar';
+    html.setAttribute('lang', isAr ? 'ar' : 'en');
+    html.setAttribute('dir', isAr ? 'rtl' : 'ltr');
+    btnEn.setAttribute('aria-pressed', String(!isAr));
+    btnAr.setAttribute('aria-pressed', String(isAr));
+    // Re-render any computed numbers so locale formatting matches
+    if (lastResult) renderResults(lastResult);
+    if (lastCalResult) renderCalResults(lastCalResult);
+  }
+  btnEn.addEventListener('click', () => setLang('en'));
+  btnAr.addEventListener('click', () => setLang('ar'));
+
+  /* ---------- Tabs ----------
+     Generic tab system — to add a third tab later, just append a
+     .tab button with [data-target="panel-foo"] in the markup and
+     a matching .panel#panel-foo. No JS changes needed. */
+  const tabs = document.querySelectorAll('.tab');
+  tabs.forEach(tab => {
+    tab.addEventListener('click', () => {
+      const target = tab.dataset.target;
+      tabs.forEach(t => {
+        const isActive = t === tab;
+        t.setAttribute('aria-selected', String(isActive));
+      });
+      document.querySelectorAll('.panel').forEach(p => {
+        p.classList.toggle('active', p.id === target);
+      });
+    });
+  });
+
+  /* ---------- Number formatting ---------- */
+  // Always use Latin digits with thousands separators, regardless of UI language.
+  // (The brief specifies "1,500,000" style; currency word switches but digits stay Latin.)
+  const nf0 = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
+  const nf2 = new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  function fmtSAR(n)    { return nf0.format(Math.round(n)); }
+  function fmtMoney(n)  { return nf2.format(n); }
+  function fmtPct(n)    { return nf2.format(n) + '%'; }
+
+  /* ---------- Validation ---------- */
+  const fields = {
+    salary: document.getElementById('f-salary'),
+    rate:   document.getElementById('f-rate'),
+    term:   document.getElementById('f-term'),
+  };
+  const inputs = {
+    salary: document.getElementById('salary'),
+    rate:   document.getElementById('rate'),
+    term:   document.getElementById('term'),
+  };
+  function clearErrors() {
+    Object.values(fields).forEach(f => f.classList.remove('invalid'));
+  }
+  function validate() {
+    clearErrors();
+    let ok = true;
+    const salary = parseFloat(inputs.salary.value);
+    const rate   = parseFloat(inputs.rate.value);
+    const term   = parseInt(inputs.term.value, 10);
+
+    if (!isFinite(salary) || salary <= 0) { fields.salary.classList.add('invalid'); ok = false; }
+    if (!isFinite(rate)   || rate < 0 || rate > 30) { fields.rate.classList.add('invalid'); ok = false; }
+    if (!isFinite(term)   || term < 1 || term > 60) { fields.term.classList.add('invalid'); ok = false; }
+
+    return ok ? { salary, rate, term } : null;
+  }
+
+  /* ---------- Form ---------- */
+  const form = document.getElementById('calc-form');
+  const resultsEl = document.getElementById('results');
+  let lastResult = null;
+
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    const v = validate();
+    if (!v) { resultsEl.classList.remove('show'); return; }
+    lastResult = computeFinancing(v.salary, v.rate, v.term);
+    renderResults(lastResult);
+    resultsEl.classList.add('show');
+  });
+
+  // Re-validate quietly on input so error states clear as users type
+  ['salary','rate','term'].forEach(k => {
+    inputs[k].addEventListener('input', () => fields[k].classList.remove('invalid'));
+  });
+
+  /* ---------- Render ---------- */
+  function renderResults(r) {
+    document.getElementById('r-principal').textContent = fmtSAR(r.principal);
+    document.getElementById('r-monthly').textContent   = fmtMoney(r.monthly);
+    document.getElementById('r-profit').textContent    = fmtMoney(r.totalProfit);
+    document.getElementById('r-total').textContent     = fmtMoney(r.totalPayable);
+    document.getElementById('r-dbr').textContent       = fmtPct(r.dbrPct);
+
+    const bar = document.getElementById('r-bar');
+    const fill = document.getElementById('r-bar-fill');
+    const pctClamped = Math.min(100, Math.max(0, r.dbrPct));
+    fill.style.width = pctClamped + '%';
+    bar.classList.toggle('over', r.dbrPct > 33.33 + 1e-9);
+  }
+
+  /* ============================================================
+     MATH — Saudi Personal Finance under SAMA rules
+     Each function below is annotated in plain English so the
+     formulas can be reviewed and modified easily.
+     ============================================================ */
+
+  /**
+   * computeFinancing(salary, annualRatePct, termMonths)
+   *
+   * Returns the maximum personal-finance package a borrower
+   * qualifies for given:
+   *   salary         — monthly gross income, in SAR
+   *   annualRatePct  — annual profit rate, as a percent (e.g. 6.5 for 6.5%)
+   *   termMonths     — loan term in whole months (1–60)
+   *
+   * Steps:
+   *   1. Cap the monthly installment at 33.33% of gross salary
+   *      (SAMA's Debt Burden Ratio rule).
+   *   2. Convert the annual profit rate into a monthly rate:
+   *         monthlyRate = annualRate / 12
+   *   3. Use the standard amortization formula, solved for the
+   *      principal P given the maximum monthly payment M:
+   *
+   *         M = P * ( r * (1+r)^n ) / ( (1+r)^n - 1 )
+   *
+   *      Solving for P:
+   *
+   *         P = M * ( (1+r)^n - 1 ) / ( r * (1+r)^n )
+   *
+   *      When r == 0 (zero-profit loan), the formula collapses to
+   *         P = M * n
+   *   4. Total payable = M * n
+   *      Total profit  = Total payable - P
+   *      DBR           = M / salary
+   */
+  function computeFinancing(salary, annualRatePct, termMonths) {
+    // 1) Maximum allowed monthly installment under SAMA's 33.33% DBR rule.
+    const MAX_DBR = 1 / 3; // 33.33...%
+    const maxMonthly = salary * MAX_DBR;
+
+    // 2) Convert annual percent rate -> monthly decimal rate.
+    const r = (annualRatePct / 100) / 12;
+    const n = termMonths;
+
+    // 3) Solve amortization formula for principal P.
+    let principal;
+    if (r === 0) {
+      principal = maxMonthly * n;
+    } else {
+      const pow = Math.pow(1 + r, n);
+      principal = maxMonthly * (pow - 1) / (r * pow);
+    }
+
+    // 4) Derived totals.
+    const totalPayable = maxMonthly * n;
+    const totalProfit  = totalPayable - principal;
+    const dbrPct       = (maxMonthly / salary) * 100; // by construction ≈ 33.33
+
+    return {
+      principal:    principal,
+      monthly:      maxMonthly,
+      totalProfit:  totalProfit,
+      totalPayable: totalPayable,
+      dbrPct:       dbrPct,
+    };
+  }
+
+  /* ---------- Demo: prefill placeholders into values on first focus only?
+     No — leave inputs empty per spec; placeholders communicate examples. ---------- */
+
+  /* Expose for quick console inspection / future tests */
+  window.Hasibah = { computeFinancing };
+
+  /* ============================================================
+     CALORIE TAB — UI + math
+     ============================================================ */
+
+  // Segmented control helper: click sets aria-pressed=true on the chosen
+  // button and false on its siblings. Works for the unit, gender and
+  // activity selectors.
+  function wireSegmented(container, onChange) {
+    const btns = container.querySelectorAll('button');
+    btns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        btns.forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+        if (onChange) onChange(btn);
+      });
+    });
+  }
+
+  // Track current calorie selections.
+  let calUnit = 'metric';      // 'metric' | 'imperial'
+  let calGender = 'male';      // 'male' | 'female'
+  let calActivity = 1.55;      // PAL multiplier (Moderate by default)
+
+  const unitSeg = document.getElementById('unit-seg');
+  const genderSeg = document.getElementById('gender-seg');
+  const activityStack = document.getElementById('activity-stack');
+
+  // Show/hide metric vs imperial input rows
+  function applyUnit(unit) {
+    calUnit = unit;
+    document.getElementById('f-height-metric').style.display   = unit === 'metric'   ? '' : 'none';
+    document.getElementById('f-height-imperial').style.display = unit === 'imperial' ? '' : 'none';
+    document.getElementById('f-weight-metric').style.display   = unit === 'metric'   ? '' : 'none';
+    document.getElementById('f-weight-imperial').style.display = unit === 'imperial' ? '' : 'none';
+  }
+
+  wireSegmented(unitSeg,    btn => applyUnit(btn.dataset.unit));
+  wireSegmented(genderSeg,  btn => { calGender = btn.dataset.gender; });
+  wireSegmented(activityStack, btn => { calActivity = parseFloat(btn.dataset.activity); });
+
+  // Calorie form
+  const calForm = document.getElementById('cal-form');
+  const calResultsEl = document.getElementById('cal-results');
+  let lastCalResult = null;
+
+  // Field/input refs for validation
+  const calFields = {
+    age:    document.getElementById('f-age'),
+    hMet:   document.getElementById('f-height-metric'),
+    hImp:   document.getElementById('f-height-imperial'),
+    wMet:   document.getElementById('f-weight-metric'),
+    wImp:   document.getElementById('f-weight-imperial'),
+  };
+  const calInputs = {
+    age:    document.getElementById('age'),
+    hCm:    document.getElementById('height-cm'),
+    hFt:    document.getElementById('height-ft'),
+    hIn:    document.getElementById('height-in'),
+    wKg:    document.getElementById('weight-kg'),
+    wLb:    document.getElementById('weight-lb'),
+  };
+
+  // Clear errors on input
+  Object.values(calInputs).forEach(input => {
+    if (!input) return;
+    input.addEventListener('input', () => {
+      input.closest('.field').classList.remove('invalid');
+    });
+  });
+
+  function validateCalorie() {
+    Object.values(calFields).forEach(f => f.classList.remove('invalid'));
+    let ok = true;
+
+    const age = parseFloat(calInputs.age.value);
+    if (!isFinite(age) || age < 10 || age > 100) { calFields.age.classList.add('invalid'); ok = false; }
+
+    let heightCm;
+    if (calUnit === 'metric') {
+      heightCm = parseFloat(calInputs.hCm.value);
+      if (!isFinite(heightCm) || heightCm < 80 || heightCm > 250) {
+        calFields.hMet.classList.add('invalid'); ok = false;
+      }
+    } else {
+      const ft = parseFloat(calInputs.hFt.value);
+      const inch = parseFloat(calInputs.hIn.value);
+      if (!isFinite(ft) || ft < 2 || ft > 8 || !isFinite(inch) || inch < 0 || inch > 11) {
+        calFields.hImp.classList.add('invalid'); ok = false;
+      } else {
+        // Convert ft + in -> cm.  1 in = 2.54 cm, 1 ft = 12 in.
+        heightCm = (ft * 12 + inch) * 2.54;
+      }
+    }
+
+    let weightKg;
+    if (calUnit === 'metric') {
+      weightKg = parseFloat(calInputs.wKg.value);
+      if (!isFinite(weightKg) || weightKg < 20 || weightKg > 300) {
+        calFields.wMet.classList.add('invalid'); ok = false;
+      }
+    } else {
+      const lb = parseFloat(calInputs.wLb.value);
+      if (!isFinite(lb) || lb < 40 || lb > 660) {
+        calFields.wImp.classList.add('invalid'); ok = false;
+      } else {
+        // Convert lb -> kg.  1 lb = 0.45359237 kg.
+        weightKg = lb * 0.45359237;
+      }
+    }
+
+    if (!ok) return null;
+    return { age, heightCm, weightKg, gender: calGender, activity: calActivity };
+  }
+
+  calForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    const v = validateCalorie();
+    if (!v) { calResultsEl.classList.remove('show'); return; }
+    lastCalResult = calculateCalories(v.age, v.gender, v.heightCm, v.weightKg, v.activity);
+    renderCalResults(lastCalResult);
+    calResultsEl.classList.add('show');
+  });
+
+  function renderCalResults(r) {
+    document.getElementById('cal-tdee').textContent      = nf0.format(r.tdee);
+    document.getElementById('cal-bmr').textContent       = nf0.format(r.bmr);
+    document.getElementById('cal-maintain').textContent  = nf0.format(r.maintain);
+
+    // Three weight-loss goals; render each, mark unsafe if below floor.
+    [
+      { rowId: 'goal-025', valId: 'cal-025', origId: 'cal-025-orig', goal: r.lose025 },
+      { rowId: 'goal-05',  valId: 'cal-05',  origId: 'cal-05-orig',  goal: r.lose05  },
+      { rowId: 'goal-1',   valId: 'cal-1',   origId: 'cal-1-orig',   goal: r.lose1   },
+    ].forEach(g => {
+      const row = document.getElementById(g.rowId);
+      const val = document.getElementById(g.valId);
+      const orig = document.getElementById(g.origId);
+      const warn = row.querySelector('.goal-warn');
+      const origWrap = row.querySelector('.goal-orig');
+
+      if (g.goal.unsafe) {
+        row.classList.add('unsafe');
+        warn.hidden = false;
+        // Show the unsafe original crossed-out, and replace value with safe minimum.
+        orig.textContent = nf0.format(g.goal.target);
+        origWrap.hidden = false;
+        val.textContent = nf0.format(g.goal.safeMin);
+      } else {
+        row.classList.remove('unsafe');
+        warn.hidden = true;
+        origWrap.hidden = true;
+        val.textContent = nf0.format(g.goal.target);
+      }
+    });
+  }
+
+  /**
+   * calculateCalories(age, gender, heightCm, weightKg, activityMultiplier)
+   *
+   * Mifflin–St Jeor equation for BMR, then TDEE = BMR × activity.
+   *
+   *   Male:    BMR = 10·kg + 6.25·cm − 5·age + 5
+   *   Female:  BMR = 10·kg + 6.25·cm − 5·age − 161
+   *
+   * Weight-loss goals use the rule of thumb that ~7,700 kcal ≈ 1 kg of
+   * body fat, so a daily deficit of 7,700 / 7 ≈ 1,100 kcal/day yields
+   * ~1 kg/week of loss. We expose three rates:
+   *   0.25 kg/week → ~275 kcal/day deficit
+   *   0.50 kg/week → ~550 kcal/day deficit
+   *   1.00 kg/week → ~1,100 kcal/day deficit
+   *
+   * Safety floor (clinically common minimums for self-directed dieting):
+   *   women: 1,200 kcal/day · men: 1,500 kcal/day
+   * If the deficit pushes below the floor, the goal is flagged unsafe
+   * and the displayed daily target is replaced with the floor.
+   */
+  function calculateCalories(age, gender, heightCm, weightKg, activity) {
+    const base = 10 * weightKg + 6.25 * heightCm - 5 * age;
+    const bmr  = gender === 'male' ? base + 5 : base - 161;
+    const tdee = bmr * activity;
+    const safeMin = gender === 'male' ? 1500 : 1200;
+
+    function makeGoal(deficit) {
+      const target = Math.round(tdee - deficit);
+      const unsafe = target < safeMin;
+      return { target, unsafe, safeMin };
+    }
+
+    return {
+      bmr:      Math.round(bmr),
+      tdee:     Math.round(tdee),
+      maintain: Math.round(tdee),
+      lose025:  makeGoal(275),    // 0.25 kg / week
+      lose05:   makeGoal(550),    // 0.50 kg / week
+      lose1:    makeGoal(1100),   // 1.00 kg / week
+      safeMin:  safeMin,
+    };
+  }
+
+  window.Hasibah.calculateCalories = calculateCalories;
+})();
+</script>
+</body>
+</html>
